@@ -6,7 +6,7 @@ import type { JobSourcesConfigV1 } from "../types";
 import { parseEnvList } from "./parseEnvList";
 import { SWISS_INSTITUTION_SOURCES } from "./swissInstitutions";
 
-export type JobSourceMethod = "html-scrape" | "prospective-html" | "json-api" | "rss";
+export type JobSourceMethod = "html-scrape" | "prospective-html" | "refline-html" | "json-api" | "rss";
 
 export type JobSourceRow = {
   label: string;
@@ -30,7 +30,9 @@ export function getDefaultJobSourcesConfig(): JobSourcesConfigV1 {
     nextDataUrls: [],
     rssFeeds: [],
     personioXmlUrls: [],
-    scrapeUrls: SWISS_INSTITUTION_SOURCES.filter((s) => s.method === "html-listing").map((s) => s.url),
+    scrapeUrls: SWISS_INSTITUTION_SOURCES.filter((s) =>
+      s.method === "html-listing" || s.method === "refline-html",
+    ).map((s) => s.url),
     smartRecruitersRipple: false,
     swissSourceIds: SWISS_INSTITUTION_SOURCES.map((s) => s.id),
   };
@@ -76,20 +78,21 @@ export function getJobSourcesCatalog(cfg: JobSourcesConfigV1): JobSourceSection[
       id: "swiss-uas",
       title: "Universities of Applied Sciences (FH / HES)",
       method: "html-scrape",
-      description: "ZHAW, FHNW, BFH, HSLU, HES-SO, SUPSI, OST, and others.",
+      description: "ZHAW, FHNW (Refline), BFH/HSLU (Prospective), FFHS JSON API, and others.",
       items: byKind.uas,
     },
     {
       id: "eth-domain",
       title: "ETH Domain institutes",
-      method: "html-scrape",
-      description: "PSI, Empa, Eawag, WSL research institute openings.",
+      method: "refline-html",
+      description: "PSI, Empa, Eawag, WSL via apply.refline.ch.",
       items: byKind["eth-domain"],
     },
     {
       id: "teacher-education",
       title: "Teacher education",
       method: "html-scrape",
+      description: "PH Bern (Prospective) and PH Zürich (Refline).",
       items: byKind["teacher-education"],
     },
     {

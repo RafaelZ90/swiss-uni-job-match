@@ -19,14 +19,14 @@ export type SwissInstitutionSource = {
   region?: string;
   kind: "university" | "uas" | "eth-domain" | "teacher-education";
   /** How we extract */
-  method: "html-listing" | "prospective-html";
+  method: "html-listing" | "prospective-html" | "refline-html" | "json-api";
   url: string;
   /** Company/institution label written onto each job */
   company: string;
   /**
    * extractability hint for docs / UI:
-   * - good: SSR job anchors observed
-   * - iframe: Prospective/umantis embed (may need direct CC URL)
+   * - good: SSR job anchors / public JSON observed
+   * - iframe: Prospective/umantis SPA shell (often empty via curl)
    * - weak: landing / JS-only / hub without listings
    */
   extractability?: "good" | "iframe" | "weak";
@@ -34,7 +34,7 @@ export type SwissInstitutionSource = {
 
 /**
  * Institutional vacancy boards (jobs AT the school).
- * Prefer Prospective career-center URLs and dedicated job hosts over marketing landing pages.
+ * Inventory informed by portal research (Prospective IDs, Refline, FFHS JSON, etc.).
  */
 export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
   // ——— Universities ———
@@ -50,21 +50,11 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
   },
   {
     id: "epfl",
-    name: "EPFL (job openings hub)",
+    name: "EPFL Careers",
     region: "VD",
     kind: "university",
     method: "html-listing",
-    url: "https://www.epfl.ch/about/working/working-at-epfl/job-openings/",
-    company: "EPFL",
-    extractability: "weak",
-  },
-  {
-    id: "epfl-professors",
-    name: "EPFL Professors",
-    region: "VD",
-    kind: "university",
-    method: "html-listing",
-    url: "https://www.epfl.ch/about/working/professors/",
+    url: "https://careers.epfl.ch/",
     company: "EPFL",
     extractability: "weak",
   },
@@ -74,8 +64,7 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "ZH",
     kind: "university",
     method: "prospective-html",
-    // Hub https://jobs.uzh.ch/ embeds this iframe
-    url: "https://ohws.prospective.ch/public/v1/careercenter/1002007/?lang=de",
+    url: "https://ohws.prospective.ch/public/v2/careercenter/1002007/?lang=de",
     company: "University of Zurich",
     extractability: "iframe",
   },
@@ -85,8 +74,7 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "BE",
     kind: "university",
     method: "prospective-html",
-    // https://jobs.unibe.ch/ → karriere.unibe.ch embeds this
-    url: "https://ohws.prospective.ch/public/v1/careercenter/1001892/?lang=de",
+    url: "https://ohws.prospective.ch/public/v2/careercenter/1001892/?lang=de",
     company: "University of Bern",
     extractability: "iframe",
   },
@@ -96,7 +84,6 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "BS",
     kind: "university",
     method: "prospective-html",
-    // User URL 404s; real board is jobs.unibas.ch / CC 1000613
     url: "https://ohws.prospective.ch/public/v1/careercenter/1000613/?lang=de",
     company: "University of Basel",
     extractability: "good",
@@ -112,25 +99,24 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     extractability: "good",
   },
   {
-    id: "hsg-professorships",
-    name: "HSG — Open professorships",
-    region: "SG",
-    kind: "university",
-    method: "html-listing",
-    url: "https://www.unisg.ch/de/forschung/offene-professuren/",
-    company: "University of St. Gallen",
-    extractability: "weak",
-  },
-  {
     id: "unige",
     name: "University of Geneva",
     region: "GE",
     kind: "university",
     method: "html-listing",
-    // User path 404s; Oracle portal hosts listings
     url: "https://jobs.unige.ch/www/wd_portal.search_results?p_web_site_id=1&p_category_id=1&p_suppress_params_on_error=N&p_show_results=Y&p_form_type=CHECKBOX&p1=51&p1_val=Any&p2=46&p2_val=51&p_text=&p_save_search=N",
     company: "University of Geneva",
     extractability: "good",
+  },
+  {
+    id: "unil",
+    name: "University of Lausanne",
+    region: "VD",
+    kind: "university",
+    method: "html-listing",
+    url: "https://career5.successfactors.eu/career?company=universitdP&career_ns=job_listing_summary",
+    company: "University of Lausanne",
+    extractability: "weak",
   },
   {
     id: "unifr",
@@ -138,7 +124,7 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "FR",
     kind: "university",
     method: "html-listing",
-    url: "https://www.unifr.ch/home/de/jobs/",
+    url: "https://www.unifr.ch/sp/de/offene-stellen.html",
     company: "University of Fribourg",
     extractability: "weak",
   },
@@ -148,19 +134,18 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "NE",
     kind: "university",
     method: "html-listing",
-    // Hub embeds umantis; Jobs/All is the list surface
     url: "https://recruitingapp-3040.umantis.com/Jobs/All",
     company: "University of Neuchâtel",
     extractability: "iframe",
   },
   {
-    id: "unine-hub",
-    name: "University of Neuchâtel (hub)",
-    region: "NE",
+    id: "unilu",
+    name: "University of Lucerne",
+    region: "LU",
     kind: "university",
     method: "html-listing",
-    url: "https://www.unine.ch/emploi/",
-    company: "University of Neuchâtel",
+    url: "https://www.unilu.ch/en/university/personnel/human-resources-department/vacancies/",
+    company: "University of Lucerne",
     extractability: "weak",
   },
   {
@@ -169,17 +154,7 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "TI",
     kind: "university",
     method: "html-listing",
-    url: "https://www.usi.ch/en/university/work-with-us",
-    company: "USI",
-    extractability: "weak",
-  },
-  {
-    id: "usi-positions",
-    name: "USI open positions",
-    region: "TI",
-    kind: "university",
-    method: "html-listing",
-    url: "https://www.usi.ch/en/university/info/human-resources/open-positions",
+    url: "https://www.usi.ch/en/university/work-with-us/job-opportunities",
     company: "USI",
     extractability: "weak",
   },
@@ -200,10 +175,10 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "Bern University of Applied Sciences",
     region: "BE",
     kind: "uas",
-    method: "html-listing",
-    url: "https://www.bfh.ch/de/ueber-die-bfh/karriere/jobs/",
+    method: "prospective-html",
+    url: "https://ohws.prospective.ch/public/v1/careercenter/1002509/?lang=de",
     company: "BFH",
-    extractability: "weak",
+    extractability: "iframe",
   },
   {
     id: "hslu",
@@ -211,7 +186,6 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "LU",
     kind: "uas",
     method: "prospective-html",
-    // https://hslu-jobs.ch/ / hub links here
     url: "https://ohws.prospective.ch/public/v1/careercenter/1005622/?lang=de",
     company: "HSLU",
     extractability: "good",
@@ -221,10 +195,10 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "FHNW",
     region: "NWCH",
     kind: "uas",
-    method: "html-listing",
-    url: "https://www.fhnw.ch/de/die-fhnw/karriere",
+    method: "refline-html",
+    url: "https://apply.refline.ch/655298/search.html?lang=de",
     company: "FHNW",
-    extractability: "weak",
+    extractability: "good",
   },
   {
     id: "hes-so",
@@ -241,11 +215,10 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "OST – Eastern Switzerland UAS",
     region: "East CH",
     kind: "uas",
-    method: "html-listing",
-    // User path 404s; keep hub for now
-    url: "https://www.ost.ch/de/ueber-uns/jobs",
+    method: "prospective-html",
+    url: "https://ohws.prospective.ch/public/v2/careercenter/1007649/",
     company: "OST",
-    extractability: "weak",
+    extractability: "iframe",
   },
   {
     id: "fhgr",
@@ -253,9 +226,9 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     region: "GR",
     kind: "uas",
     method: "html-listing",
-    url: "https://www.fhgr.ch/ueber-uns/arbeiten-an-der-fhgr/",
+    url: "https://jobs.fhgr.ch/",
     company: "FH Graubünden",
-    extractability: "weak",
+    extractability: "iframe",
   },
   {
     id: "supsi",
@@ -272,40 +245,10 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "FFHS",
     region: "CH",
     kind: "uas",
-    method: "html-listing",
-    url: "https://www.ffhs.ch/de/ueber-uns/jobs",
+    method: "json-api",
+    url: "https://api.jobportal.abaservices.ch/api/extern/v1/job-portal/90ecc09f-255c-4df2-b514-6f8ce5e4b216/publications",
     company: "FFHS",
-    extractability: "weak",
-  },
-  {
-    id: "hwz",
-    name: "HWZ",
-    region: "ZH",
-    kind: "uas",
-    method: "html-listing",
-    url: "https://fh-hwz.ch/ueber-uns/karriere",
-    company: "HWZ",
-    extractability: "weak",
-  },
-  {
-    id: "kalaidos",
-    name: "Kalaidos FH",
-    region: "ZH",
-    kind: "uas",
-    method: "html-listing",
-    url: "https://www.kalaidos-fh.ch/de-CH/ueber-uns/karriere",
-    company: "Kalaidos FH",
-    extractability: "weak",
-  },
-  {
-    id: "zhdk",
-    name: "ZHdK",
-    region: "ZH",
-    kind: "uas",
-    method: "html-listing",
-    url: "https://www.zhdk.ch/hochschule/arbeiten-an-der-zhdk-1890",
-    company: "ZHdK",
-    extractability: "weak",
+    extractability: "good",
   },
 
   // ——— Teacher education ———
@@ -314,70 +257,30 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "PH Bern",
     region: "BE",
     kind: "teacher-education",
-    method: "html-listing",
-    url: "https://www.phbern.ch/ueber-die-phbern/arbeiten-an-der-phbern/offene-stellen",
+    method: "prospective-html",
+    url: "https://ohws.prospective.ch/public/v1/careercenter/1007115/?lang=de",
     company: "PH Bern",
-    extractability: "weak",
+    extractability: "iframe",
   },
   {
     id: "phzh",
     name: "PH Zürich",
     region: "ZH",
     kind: "teacher-education",
-    method: "html-listing",
-    url: "https://phzh.ch/ueber-uns/arbeiten-an-der-phzh/",
+    method: "refline-html",
+    url: "https://apply.refline.ch/590724/search.html",
     company: "PH Zürich",
-    extractability: "weak",
-  },
-  {
-    id: "phlu",
-    name: "PH Luzern",
-    region: "LU",
-    kind: "teacher-education",
-    method: "html-listing",
-    url: "https://www.phlu.ch/ueber-uns/arbeiten-an-der-phlu.html",
-    company: "PH Luzern",
-    extractability: "weak",
-  },
-  {
-    id: "phsg",
-    name: "PH St. Gallen",
-    region: "SG",
-    kind: "teacher-education",
-    method: "html-listing",
-    url: "https://www.phsg.ch/de/ueber-uns/arbeiten-phsg",
-    company: "PH St. Gallen",
-    extractability: "weak",
-  },
-  {
-    id: "phgr",
-    name: "PH Graubünden",
-    region: "GR",
-    kind: "teacher-education",
-    method: "html-listing",
-    url: "https://www.phgr.ch/hochschule/arbeiten-an-der-phgr/",
-    company: "PH Graubünden",
-    extractability: "weak",
-  },
-  {
-    id: "phtg",
-    name: "PH Thurgau",
-    region: "TG",
-    kind: "teacher-education",
-    method: "html-listing",
-    url: "https://www.phtg.ch/hochschule/arbeiten-an-der-phtg/offene-stellen",
-    company: "PH Thurgau",
-    extractability: "weak",
+    extractability: "good",
   },
 
-  // ——— ETH Domain ———
+  // ——— ETH Domain (Refline) ———
   {
     id: "psi",
     name: "Paul Scherrer Institute",
     region: "AG",
     kind: "eth-domain",
-    method: "html-listing",
-    url: "https://www.psi.ch/en/pa/job-opportunities",
+    method: "refline-html",
+    url: "https://apply.refline.ch/673278/search.html?lang=en",
     company: "PSI",
     extractability: "good",
   },
@@ -386,30 +289,30 @@ export const SWISS_INSTITUTION_SOURCES: SwissInstitutionSource[] = [
     name: "Empa",
     region: "ZH",
     kind: "eth-domain",
-    method: "html-listing",
-    url: "https://www.empa.ch/web/empa/job-opportunities",
+    method: "refline-html",
+    url: "https://apply.refline.ch/673276/search.html?lang=de",
     company: "Empa",
-    extractability: "weak",
+    extractability: "good",
   },
   {
     id: "eawag",
     name: "Eawag",
     region: "ZH",
     kind: "eth-domain",
-    method: "html-listing",
-    url: "https://www.eawag.ch/en/aboutus/working/jobs/",
+    method: "refline-html",
+    url: "https://apply.refline.ch/673277/search.html?lang=en",
     company: "Eawag",
-    extractability: "weak",
+    extractability: "good",
   },
   {
     id: "wsl",
     name: "WSL",
     region: "ZH",
     kind: "eth-domain",
-    method: "html-listing",
-    url: "https://www.wsl.ch/en/about-wsl/working-at-the-wsl/open-positions/",
+    method: "refline-html",
+    url: "https://apply.refline.ch/273855/search.html?all=1&target=overview",
     company: "WSL",
-    extractability: "weak",
+    extractability: "good",
   },
 ];
 
@@ -451,6 +354,8 @@ function looksLikeJobPath(pathname: string): boolean {
   if (/\/stellenangebote?\//i.test(p)) return true;
   if (/wd_portal\.show_job/i.test(p)) return true;
   if (/\/jobs\/data\//i.test(p)) return true;
+  // Refline detail paths: /655298/4551/pub/1/index.html
+  if (/\/\d{5,}\/\d+\/pub\/\d+\//i.test(p)) return true;
   return false;
 }
 
@@ -649,6 +554,92 @@ function parseProspectiveHtml(html: string, source: SwissInstitutionSource): Job
   return Array.from(out.values());
 }
 
+/** Refline apply.refline.ch/{boardId}/search.html — SSR title + detail links. */
+function parseReflineHtml(html: string, source: SwissInstitutionSource): JobInput[] {
+  const $ = cheerio.load(html);
+  const out = new Map<string, JobInput>();
+
+  $("a[href]").each((_, el) => {
+    const href = String($(el).attr("href") || "").trim();
+    const url = absUrl(href, source.url);
+    if (!url) return;
+    let u: URL;
+    try {
+      u = new URL(url);
+    } catch {
+      return;
+    }
+    if (!/refline\.ch/i.test(u.hostname)) return;
+    if (!/\/\d{5,}\/\d+\/pub\/\d+\//i.test(u.pathname) && !/\/Jobs?\//i.test(u.pathname)) return;
+
+    const title = cleanAnchorText($(el).text());
+    if (title.length < 12 || title.length > 220) return;
+    if (/^(suche|search|home|login|weiter|more)$/i.test(title)) return;
+
+    const key = url.split("#")[0].toLowerCase();
+    if (out.has(key)) return;
+    out.set(key, {
+      title,
+      company: source.company,
+      url: url.split("#")[0],
+      description: "",
+      source: `swiss:${source.id}`,
+      externalId: `${source.id}:${key}`,
+      location: source.region ? `Switzerland (${source.region})` : "Switzerland",
+      country: "Switzerland",
+    });
+  });
+
+  return Array.from(out.values());
+}
+
+/** FFHS / ABA Services public publications JSON. */
+async function fetchFfhsJsonApi(source: SwissInstitutionSource): Promise<JobInput[]> {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const res = await fetch(source.url, {
+      signal: ctrl.signal,
+      headers: { Accept: "application/json", "User-Agent": UA },
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as unknown;
+    const rows = Array.isArray(data) ? data : [];
+    const out: JobInput[] = [];
+    for (const row of rows) {
+      if (!row || typeof row !== "object") continue;
+      const r = row as Record<string, unknown>;
+      const title = String(r.JobTitle || r.Designation01 || "").trim();
+      const jobId = String(r.JobId || r.JobNumber || "").trim();
+      const apply = String(r.ApplicationUrl || "").trim();
+      const url =
+        apply ||
+        (jobId
+          ? `https://www.ffhs.ch/de/karriere#${encodeURIComponent(jobId)}`
+          : "");
+      if (!title || !url) continue;
+      const desc = stripHtml(
+        [r.Tasks, r.Requirements, r.Profile, r.Closure].filter(Boolean).map(String).join("\n\n"),
+      ).slice(0, 12_000);
+      const loc = [r.CompanyCity, r.CompanyState, r.CompanyCountry].filter(Boolean).map(String).join(", ");
+      out.push({
+        title,
+        company: String(r.CompanyName || source.company),
+        url,
+        description: desc,
+        source: `swiss:${source.id}`,
+        externalId: `${source.id}:${jobId || url}`,
+        location: loc || (source.region ? `Switzerland (${source.region})` : "Switzerland"),
+        country: "Switzerland",
+        postedAt: r.JobStart ? String(r.JobStart) : undefined,
+      });
+    }
+    return out;
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 export type SwissFetchResult = {
   jobs: JobInput[];
   errors: string[];
@@ -666,11 +657,15 @@ export async function fetchSwissInstitutionJobs(
 
   for (const source of sources) {
     try {
-      const html = await fetchText(source.url);
-      const batch =
-        source.method === "prospective-html"
-          ? parseProspectiveHtml(html, source)
-          : parseListingHtml(html, source);
+      let batch: JobInput[] = [];
+      if (source.method === "json-api") {
+        batch = await fetchFfhsJsonApi(source);
+      } else {
+        const html = await fetchText(source.url);
+        if (source.method === "prospective-html") batch = parseProspectiveHtml(html, source);
+        else if (source.method === "refline-html") batch = parseReflineHtml(html, source);
+        else batch = parseListingHtml(html, source);
+      }
       jobs.push(...batch);
       perSource.push({
         id: source.id,
@@ -695,7 +690,7 @@ export async function fetchSwissInstitutionJobs(
   }
 
   notes.push(
-    "Prefer boards marked extractability=good. Many PH/FH hubs 404 or are JS-only; Prospective career-center URLs work best when the public page only embeds an iframe.",
+    "Prefer boards marked extractability=good (ETH, ZHAW, Basel/HSG/HSLU Prospective SSR, Refline, FFHS JSON). SPA Prospective shells (UZH/Bern/OST/BFH/PHBern) often need a browser or medium API.",
   );
 
   return { jobs, errors, notes, perSource };

@@ -195,6 +195,8 @@ function methodPillLabel(m: JobSourceMethod): string {
       return "HTML scrape";
     case "prospective-html":
       return "Prospective";
+    case "refline-html":
+      return "Refline";
     default:
       return m;
   }
