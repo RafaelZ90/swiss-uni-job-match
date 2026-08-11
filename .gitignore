@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.env.local
+data/store.json
+data/excluded-jobs.json
+data/cv-text/*
+!data/cv-text/.gitkeep
+!data/cv-text/SAMPLE_profile.txt
+.venv-pdf/
+.tools/
+.npm-cache/
+npm-debug.log*
+tsconfig.tsbuildinfo

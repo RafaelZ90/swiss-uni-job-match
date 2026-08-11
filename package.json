@@ -1,0 +1,36 @@
+{
+  "name": "swiss-uni-job-match",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted matcher for Swiss university & UAS academic vacancies: CV upload, title filter, lexical fit, local JSON store.",
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "predev": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
+    "dev": "bash scripts/with-bundled-node.sh next dev",
+    "prebuild": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
+    "build": "bash scripts/with-bundled-node.sh next build",
+    "prestart": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
+    "start": "bash scripts/with-bundled-node.sh next start",
+    "lint": "bash scripts/with-bundled-node.sh next lint",
+    "install:deps": "bash scripts/with-bundled-node.sh npm install",
+    "setup-node": "bash scripts/setup-bundled-node.sh",
+    "test:titles": "npx --yes tsx scripts/test-academic-titles.ts"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "next": "^14.2.18",
+    "pdf-parse": "^2.4.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^14.2.18",
+    "typescript": "^5.6.3"
+  }
+}
