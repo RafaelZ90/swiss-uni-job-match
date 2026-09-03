@@ -1,0 +1,343 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Sector {
+  technology
+  banking
+  insurance
+  fintech
+  crypto
+  blockchain
+  consulting
+  industrial
+  healthcare
+  public
+  research
+  media
+  other
+}
+
+enum SourceType {
+  workday
+  greenhouse
+  lever
+  smartrecruiters
+  successfactors
+  custom_api
+  html
+  playwright
+  unknown
+}
+
+enum SourceHealth {
+  healthy
+  warning
+  broken
+  unknown
+}
+
+enum GeographicConfidence {
+  confirmed
+  probable
+  needs_verification
+}
+
+enum RemoteType {
+  onsite
+  hybrid
+  remote
+  unknown
+}
+
+enum EmploymentType {
+  full_time
+  part_time
+  contract
+  temporary
+  unknown
+}
+
+enum Seniority {
+  entry
+  mid
+  senior
+  lead
+  director
+  executive
+  unknown
+}
+
+enum JobStatus {
+  active
+  stale
+  closed
+}
+
+enum ApplicationStatus {
+  new
+  review
+  shortlisted
+  applied
+  interview
+  offer
+  rejected
+  withdrawn
+  archived
+}
+
+enum MatchBand {
+  A
+  B
+  C
+  D
+}
+
+enum ScanStatus {
+  pending
+  running
+  completed
+  failed
+}
+
+model Employer {
+  id                   String               @id @default(cuid())
+  slug                 String               @unique
+  name                 String
+  legalName            String?
+  website              String
+  careersUrl           String
+  headquarters         String?
+  sector               Sector
+  subSectors           String[]
+  targetPriority       Int                  @default(50)
+  fitReasons           String[]
+  sourceType           SourceType           @default(unknown)
+  sourceVerifiedAt     DateTime?
+  sourceHealth         SourceHealth         @default(unknown)
+  geographicConfidence GeographicConfidence @default(probable)
+  active               Boolean              @default(true)
+  watch                Boolean              @default(false)
+  ignore               Boolean              @default(false)
+  tier                 Int?
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  locations Location[]
+  jobs      Job[]
+  scanResults ScanEmployerResult[]
+}
+
+model Location {
+  id         String   @id @default(cuid())
+  employerId String?
+  jobId      String?
+  label      String
+  city       String?
+  canton     String?
+  country    String   @default("CH")
+  latitude   Float?
+  longitude  Float?
+  createdAt  DateTime @default(now())
+
+  employer Employer? @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  job      Job?      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+}
+
+model Job {
+  id                String            @id @default(cuid())
+  employerId        String
+  externalId        String?
+  canonicalUrl      String
+  title             String
+  normalizedTitle   String
+  description       String            @default("")
+  requirements      String?
+  locationText      String?
+  remoteType        RemoteType        @default(unknown)
+  employmentType    EmploymentType    @default(unknown)
+  department        String?
+  seniority         Seniority         @default(unknown)
+  postedAt          DateTime?
+  discoveredAt      DateTime          @default(now())
+  firstSeenAt       DateTime          @default(now())
+  lastSeenAt        DateTime          @default(now())
+  lastChangedAt     DateTime          @default(now())
+  contentHash       String?
+  status            JobStatus         @default(active)
+  applicationStatus ApplicationStatus @default(new)
+  hidden            Boolean           @default(false)
+  hiddenAt          DateTime?
+  sourceAdapter     String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  employer     Employer       @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  locations    Location[]
+  matches      JobMatch[]
+  applications Application[]
+  versions     JobVersion[]
+
+  @@unique([employerId, externalId])
+  @@index([employerId])
+  @@index([status])
+  @@index([hidden])
+  @@index([lastSeenAt])
+}
+
+model JobVersion {
+  id          String   @id @default(cuid())
+  jobId       String
+  contentHash String
+  title       String
+  description String
+  capturedAt  DateTime @default(now())
+
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+}
+
+model JobMatch {
+  id                 String     @id @default(cuid())
+  jobId              String
+  profileId          String
+  deterministicScore Int
+  semanticScore      Int?
+  finalScore         Int
+  matchBand          MatchBand
+  roleFit            Int?
+  domainFit          Int?
+  seniorityFit       Int?
+  locationFit        Int?
+  evidence           String[]
+  gaps               String[]
+  recommendation     String?
+  contentHash        String?
+  scoredAt           DateTime   @default(now())
+
+  job     Job              @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  profile CandidateProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, profileId])
+  @@index([finalScore])
+  @@index([matchBand])
+}
+
+model CandidateProfile {
+  id                String   @id @default(cuid())
+  version           String   @default("1.0")
+  slug              String   @unique
+  headline          String
+  yearsExperience   Int
+  skills            Json
+  industries        String[]
+  roleFamilies      String[]
+  seniorityFloor    String   @default("senior")
+  education         Json
+  languages         Json
+  locations         Json
+  workAuthorisation String[]
+  exclusions        String[]
+  preferredSectors  Json
+  preferredKeywords Json
+  isDefault         Boolean  @default(false)
+  /// seed = bundled presets; custom = uploaded/created by a browser client
+  origin            String   @default("seed")
+  /// Isolates custom profiles between users of a shared instance
+  clientKey         String?
+  sourceText        String?  @db.Text
+  sourceFileName    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  matches JobMatch[]
+
+  @@index([clientKey])
+  @@index([origin])
+}
+
+model Application {
+  id            String            @id @default(cuid())
+  jobId         String
+  status        ApplicationStatus @default(new)
+  appliedAt     DateTime?
+  priority      String            @default("medium")
+  notes         String?
+  nextAction    String?
+  nextActionDate DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  job    Job                @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  events ApplicationEvent[]
+}
+
+model ApplicationEvent {
+  id            String   @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  note          String?
+  createdAt     DateTime @default(now())
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+}
+
+model Scan {
+  id           String     @id @default(cuid())
+  status       ScanStatus @default(pending)
+  startedAt    DateTime   @default(now())
+  finishedAt   DateTime?
+  employerCount Int       @default(0)
+  successful   Int        @default(0)
+  failed       Int        @default(0)
+  jobsFound    Int        @default(0)
+  jobsNew      Int        @default(0)
+  jobsChanged  Int        @default(0)
+  jobsClosed   Int        @default(0)
+  errors       Json       @default("[]")
+  createdAt    DateTime   @default(now())
+
+  results ScanEmployerResult[]
+}
+
+model ScanEmployerResult {
+  id           String   @id @default(cuid())
+  scanId       String
+  employerId   String
+  success      Boolean
+  jobsFound    Int      @default(0)
+  jobsNew      Int      @default(0)
+  responseTimeMs Int?
+  error        String?
+  sourceHealth SourceHealth @default(unknown)
+  createdAt    DateTime @default(now())
+
+  scan     Scan     @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  employer Employer @relation(fields: [employerId], references: [id], onDelete: Cascade)
+
+  @@index([scanId])
+}
+
+model SavedView {
+  id        String   @id @default(cuid())
+  name      String
+  filters   Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  jobId     String?
+  employerId String?
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}

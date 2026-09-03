@@ -1,29 +1,40 @@
 {
-  "name": "swiss-uni-job-match",
-  "version": "1.0.0",
+  "name": "zurich-job-tracker",
+  "version": "2.0.0",
   "private": true,
-  "description": "Self-hosted matcher for Swiss university & UAS academic vacancies: CV upload, title filter, lexical fit, local JSON store.",
+  "description": "Job-search OS for Greater Zurich: curated employers, official careers sources, and profile-based fit scoring.",
   "engines": {
     "node": ">=18.18.0"
   },
   "scripts": {
     "predev": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
-    "dev": "bash scripts/with-bundled-node.sh next dev",
+    "dev": "bash scripts/with-bundled-node.sh next dev -p 3002",
     "prebuild": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
     "build": "bash scripts/with-bundled-node.sh next build",
     "prestart": "bash scripts/with-bundled-node.sh node scripts/check-node.js",
-    "start": "bash scripts/with-bundled-node.sh next start",
+    "start": "bash scripts/with-bundled-node.sh next start -p 3002",
     "lint": "bash scripts/with-bundled-node.sh next lint",
     "install:deps": "bash scripts/with-bundled-node.sh npm install",
     "setup-node": "bash scripts/setup-bundled-node.sh",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
+    "db:migrate": "npx prisma migrate dev",
+    "db:push": "npx prisma db push",
+    "db:seed": "npx tsx scripts/seed-zurich.ts",
+    "db:studio": "npx prisma studio",
+    "postinstall": "prisma generate",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "test:titles": "npx --yes tsx scripts/test-academic-titles.ts"
   },
   "dependencies": {
+    "@prisma/client": "^6.0.0",
     "cheerio": "^1.0.0",
     "next": "^14.2.18",
     "pdf-parse": "^2.4.5",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "zod": "^3.23.8"
   },
   "devDependencies": {
     "@types/node": "^20.17.6",
@@ -31,6 +42,9 @@
     "@types/react-dom": "^18.3.1",
     "eslint": "^8.57.1",
     "eslint-config-next": "^14.2.18",
-    "typescript": "^5.6.3"
+    "prisma": "^6.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.0"
   }
 }

@@ -78,14 +78,14 @@ export function getJobSourcesCatalog(cfg: JobSourcesConfigV1): JobSourceSection[
       id: "swiss-uas",
       title: "Universities of Applied Sciences (FH / HES)",
       method: "html-scrape",
-      description: "ZHAW, FHNW (Refline), BFH/HSLU (Prospective), FFHS JSON API, and others.",
+      description: "ZHAW, FHNW (Refline), BFH/HSLU (Prospective), HES-SO member portals, FFHS JSON API, and others.",
       items: byKind.uas,
     },
     {
       id: "eth-domain",
       title: "ETH Domain institutes",
       method: "refline-html",
-      description: "PSI, Empa, Eawag, WSL via apply.refline.ch.",
+      description: "PSI, Empa, Eawag, WSL via apply.refline.ch (list-all where required).",
       items: byKind["eth-domain"],
     },
     {
